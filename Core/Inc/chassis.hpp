@@ -11,6 +11,7 @@
 #define NUM_WHEEL 6
 #define NUM_PROX 4
 #define MOTOR_BYTE_SIZE 10
+#define MOTOR_RESP_SIZE (NUM_WHEEL * MOTOR_BYTE_SIZE)	// 60 bytes = 6 x 10
 #define receiveByteSize 20	//cmd byte size from host computer
 
 #include "usart.h"

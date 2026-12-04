@@ -5,7 +5,7 @@
  *      Author: user
  */
 
-#include "sr04.h"
+#include "SR04.h"
 
 uint8_t IS_First_CAPTURED =0;
 uint16_t IC_value1=0;

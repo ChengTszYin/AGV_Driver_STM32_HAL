@@ -110,16 +110,16 @@ void Chassis::MotorMessageSend()
 	sendData[18] = m_velocty[5] & 0xFF;
 	sendData[19] = (my_95Q.Acc_x >> 8) & 0xFF;
 	sendData[20] = my_95Q.Acc_x & 0XFF;
-	sendData[21] = (my_95Q.Acc_y >> 8) & 0XFF;
+	sendData[21] = (my_95Q.Acc_y >> 8) & 0xFF;
 	sendData[22] = my_95Q.Acc_y & 0xFF;
 	sendData[23] = (my_95Q.Acc_z >> 8) & 0xFF;
 	sendData[24] = my_95Q.Acc_z & 0xFF;
 	sendData[25] = (my_95Q.Gyro_x >> 8) & 0XFF;
 	sendData[26] = my_95Q.Gyro_x & 0xFF;
-	sendData[27] = (my_95Q.Gyro_y >> 8) & 0XFF;
+	sendData[27] = (my_95Q.Gyro_y >> 8) & 0xFF;
 	sendData[28] = my_95Q.Gyro_y & 0xFF;
-	sendData[29] = (my_95Q.Gyro_z >> 8) & 0XFF;
-	sendData[30] = my_95Q.Gyro_z >> 8 & 0xFF;
+	sendData[29] = (my_95Q.Gyro_z >> 8) & 0xFF;
+	sendData[30] = my_95Q.Gyro_z & 0xFF;
 	sendData[31] = (my_95Q.Q0 >> 8) & 0xFF;
 	sendData[32] = my_95Q.Q0 & 0xFF;
 	sendData[33] = (my_95Q.Q1 >> 8) & 0xFF;
@@ -143,21 +143,16 @@ void Chassis::MotorMessageSend()
 
 void Chassis::setMotors()
 {
-	uint32_t L_R_delay = pdMS_TO_TICKS(4);
-	motor[0]->setVelocity(c_velocty[0], 0);
-	vTaskDelay(L_R_delay * 5);
-	motor[1]->setVelocity(c_velocty[1], 0);
-	vTaskDelay(L_R_delay * 4);
-	motor[2]->setVelocity(c_velocty[2], 0);
-	vTaskDelay(L_R_delay * 3);
-	motor[3]->setVelocity(c_velocty[3], 0);
-	vTaskDelay(L_R_delay * 2);
-	motor[4]->setVelocity(c_velocty[4], 0);
-	vTaskDelay(L_R_delay * 1);
-	motor[5]->setVelocity(c_velocty[5], 0);
-
-//	HAL_UART_Receive_DMA(&huart2, responseBuffer, 65);
-//	HAL_UART_Receive_DMA(&huart1, receiveBuff, sizeof(receiveBuff));
+	/* Even 10 ms slot per motor: the DDSM115 answers right after its own
+	 * command frame, so every reply needs a full gap on the half-duplex bus.
+	 * (Previously 20/16/12/8/4/0 ms - the last motors' replies collided with
+	 * the next command frame and were lost.) */
+	uint32_t L_R_delay = pdMS_TO_TICKS(10);
+	for (uint8_t i = 0; i < NUM_WHEEL; ++i)
+	{
+		motor[i]->setVelocity(c_velocty[i], 0);
+		vTaskDelay(L_R_delay);
+	}
 };
 
 

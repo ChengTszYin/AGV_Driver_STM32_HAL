@@ -1,4 +1,4 @@
-Core/Src/SR04.o: ../Core/Src/SR04.cpp ../Core/Inc/sr04.h \
+Core/Src/SR04.o: ../Core/Src/SR04.cpp ../Core/Inc/SR04.h \
  ../Core/Inc/main.h ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h \
  ../Core/Inc/stm32f4xx_hal_conf.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h \
@@ -41,7 +41,7 @@ Core/Src/SR04.o: ../Core/Src/SR04.cpp ../Core/Inc/sr04.h \
  ../Middlewares/Third_Party/FreeRTOS/Source/include/list.h \
  ../Core/Inc/ddsm_v2.hpp ../Core/Inc/CRC.h ../Core/Inc/gy95t.h \
  ../Core/Inc/gy95REG.h ../Core/Inc/i2c.h ../Core/Inc/SR04.h
-../Core/Inc/sr04.h:
+../Core/Inc/SR04.h:
 ../Core/Inc/main.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h:
 ../Core/Inc/stm32f4xx_hal_conf.h:

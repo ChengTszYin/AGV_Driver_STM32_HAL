@@ -37,9 +37,22 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-uint8_t responseBuffer[65];
 uint8_t receiveBytes[receiveByteSize];
-uint8_t receiveBuff[receiveByteSize];
+
+/* ---- host command ring: USART1 RX runs in DMA circular mode ----
+ * The old normal-mode DMA could only be re-armed from the RxCplt callback, and
+ * a single overrun left RxState=BUSY_RX so the re-arm was silently refused and
+ * the host link died for ever. */
+#define HOST_RX_BUF 256
+uint8_t hostRxBuf[HOST_RX_BUF];
+static uint16_t hostRxRead = 0;
+
+/* DDSM115 feedback: USART2 RX runs in DMA circular mode, so the stream is a
+ * free running ring (host echo + motor replies).  Frames are recovered by a
+ * sliding-window search instead of assuming 10-byte alignment. */
+#define MOTOR_RX_BUF 512
+uint8_t motorRxBuf[MOTOR_RX_BUF];
+static uint16_t motorRxRead = 0;
 
 volatile uint8_t huart2Received = 0;
 volatile uint32_t timerCounter = 0;
@@ -51,6 +64,66 @@ xTaskHandle Feedback_Task_Handler;
 
 uint8_t motor_id[6] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
 Chassis r2(motor_id, 6);
+
+extern DMA_HandleTypeDef hdma_usart2_rx;
+extern DMA_HandleTypeDef hdma_usart1_rx;
+
+/* Recover 20-byte host command frames from the USART1 ring.
+ * Sliding window: 0x00 header + sum(b0..b18) == b19. */
+static void Host_Rx_Parse(void)
+{
+	uint16_t wr = (uint16_t)(HOST_RX_BUF - __HAL_DMA_GET_COUNTER(&hdma_usart1_rx));
+
+	while ((uint16_t)((wr - hostRxRead) & (HOST_RX_BUF - 1)) >= receiveByteSize)
+	{
+		uint8_t f[receiveByteSize];
+		for (uint8_t k = 0; k < receiveByteSize; ++k)
+		{
+			f[k] = hostRxBuf[(hostRxRead + k) & (HOST_RX_BUF - 1)];
+		}
+
+		uint8_t sum = 0;
+		for (uint8_t k = 0; k < receiveByteSize - 1; ++k) sum += f[k];
+
+		if (f[0] == 0x00 && sum == f[receiveByteSize - 1])
+		{
+			r2.HostMessageParse(f);
+			hostRxRead = (uint16_t)((hostRxRead + receiveByteSize) & (HOST_RX_BUF - 1));
+		}
+		else
+		{
+			hostRxRead = (uint16_t)((hostRxRead + 1) & (HOST_RX_BUF - 1));
+		}
+	}
+}
+
+/* Recover DDSM115 feedback from the free-running USART2 ring.
+ * The stream is host echo + motor replies in arbitrary phase, so slide one byte
+ * at a time until a frame with id 1..6, mode 1..3 and a valid CRC8-MAXIM is found. */
+static void Motor_Rx_Parse(void)
+{
+	uint16_t wr = (uint16_t)(MOTOR_RX_BUF - __HAL_DMA_GET_COUNTER(&hdma_usart2_rx));
+
+	while ((uint16_t)((wr - motorRxRead) & (MOTOR_RX_BUF - 1)) >= MOTOR_BYTE_SIZE)
+	{
+		uint8_t f[MOTOR_BYTE_SIZE];
+		for (int k = 0; k < MOTOR_BYTE_SIZE; ++k)
+		{
+			f[k] = motorRxBuf[(motorRxRead + k) & (MOTOR_RX_BUF - 1)];
+		}
+
+		if (f[0] >= 0x01 && f[0] <= NUM_WHEEL && f[1] >= 1 && f[1] <= 3 &&
+		    r2.m_checkCRC(f))
+		{
+			r2.writeBuffer((uint8_t)(f[0] - 1), f);
+			motorRxRead = (uint16_t)((motorRxRead + MOTOR_BYTE_SIZE) & (MOTOR_RX_BUF - 1));
+		}
+		else
+		{
+			motorRxRead = (uint16_t)((motorRxRead + 1) & (MOTOR_RX_BUF - 1));
+		}
+	}
+}
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -60,34 +133,30 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
 	if (huart == &huart1)
 	{
-		memcpy(receiveBytes, receiveBuff, sizeof(receiveBuff));
-		r2.HostMessageParse(receiveBytes);
-		HAL_UART_Receive_DMA(&huart1, receiveBuff, sizeof(receiveBuff));
+		/* circular DMA keeps running, the ring is parsed by Host_Rx_Parse() */
 	}
 
 	if (huart == &huart2)
 	{
 		huart2Received = 1;
 		timerCounter = 0;
-		size_t arraysz = sizeof(responseBuffer);
-		for(int i = 0; i < arraysz; ++i)
-		{
-			uint8_t sigmentBuffer[10];
-			memcpy(sigmentBuffer, &responseBuffer[i], 10);
+		/* nothing to do: circular DMA keeps running, the ring is parsed by
+		 * Motor_Rx_Parse() from Serial_Task */
+	}
+}
 
-			for (int j = 0; j < 6; ++j)
-			{
-				if (sigmentBuffer[0] == motor_id[j])
-				{
-					uint8_t checking = r2.m_checkCRC(sigmentBuffer);
-					if(checking)
-					{
-						r2.writeBuffer(j, sigmentBuffer);
-					}
-					break;
-				}
-			}
-		}
+/* Any framing/overrun/noise error aborts the DMA reception inside the HAL and
+ * leaves the handle alive but not receiving - re-arm it here, otherwise the
+ * motor bus (and the host link) stays deaf for ever. */
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+	if (huart == &huart2)
+	{
+		HAL_UART_Receive_DMA(&huart2, motorRxBuf, sizeof(motorRxBuf));
+	}
+	else if (huart == &huart1)
+	{
+		HAL_UART_Receive_DMA(&huart1, hostRxBuf, sizeof(hostRxBuf));
 	}
 }
 
@@ -169,9 +238,9 @@ void MX_FREERTOS_Init(void) {
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
-  xTaskCreate(Serial_Task, "Serial_Task_", 128, NULL, 5, &Serial_Task_Handler);
+  xTaskCreate(Serial_Task, "Serial_Task_", 256, NULL, 5, &Serial_Task_Handler);
   xTaskCreate(Sensor_Task, "Sensor_Task", 128, NULL, 4, &Sensor_Task_Handler);
-  xTaskCreate(Feedback_Task, "Feedback_Task", 128, NULL, 3, &Feedback_Task_Handler);
+  xTaskCreate(Feedback_Task, "Feedback_Task", 256, NULL, 3, &Feedback_Task_Handler);
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
@@ -203,14 +272,12 @@ void StartDefaultTask(void *argument)
 void Serial_Task(void *argument)
 {
 	HAL_TIM_Base_Start_IT(&htim4);
-	HAL_UART_Receive_DMA(&huart1, receiveBuff, sizeof(receiveBuff));
-	HAL_UART_Receive_DMA(&huart2, responseBuffer, sizeof(responseBuffer));
+	HAL_UART_Receive_DMA(&huart1, hostRxBuf, sizeof(hostRxBuf));	/* circular */
+	HAL_UART_Receive_DMA(&huart2, motorRxBuf, sizeof(motorRxBuf));	/* circular */
 	while (1)
 	{
 		r2.setMotors();
 		vTaskDelay(pdMS_TO_TICKS(5));
-		HAL_UART_Receive_DMA(&huart2, responseBuffer, sizeof(responseBuffer));
-		HAL_UART_Receive_DMA(&huart1, receiveBuff, sizeof(receiveBuff));
 	}
 }
 
@@ -219,6 +286,8 @@ void Feedback_Task(void *argument)
 	while(1)
 	{
 		r2.MotorMessageSend();
+		Host_Rx_Parse();	/* drain the host command ring */
+		Motor_Rx_Parse();	/* drain the motor feedback ring */
 	}
 
 }
