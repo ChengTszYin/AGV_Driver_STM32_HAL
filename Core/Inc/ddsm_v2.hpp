@@ -46,9 +46,9 @@ class DDSM115
 {
 	private:
 		uint8_t id;
-		ddsm115_mode_t mode;
-		uint8_t m_buffer[10];
-		short current;
+		ddsm115_mode_t mode = VELOCITY_LOOP;
+		uint8_t m_buffer[10] = {0};
+		short current = 0;
 		short VelocityHistory[FILTER_SIZE] = {0};
 		short _index = 0;
 	public:
@@ -57,14 +57,16 @@ class DDSM115
 		short mid_filter(short velocity, short* history, short *index);
 		uint8_t checkCRC(uint8_t *Buffer);
 		void send(uint8_t crc);
-		void setID(uint8_t id);
+		void setMode(ddsm115_mode_t _mode);
 		uint8_t setVelocity(int16_t velocity, uint8_t acceleration);
 		void parse_buffer_DMA(uint8_t* responseBuffer, uint8_t connected);
-		int16_t velocity;
-		uint8_t winding_temp;
-		int16_t angle;
-		uint8_t error;
-		uint8_t commandBuffer[10];
+		/* zeroed, otherwise the first telemetry frames report random speeds and
+		 * angles until the drive has answered once */
+		int16_t velocity = 0;
+		uint8_t winding_temp = 0;
+		int16_t angle = 0;
+		uint8_t error = 0;
+		uint8_t commandBuffer[10] = {0};
 };
 
 

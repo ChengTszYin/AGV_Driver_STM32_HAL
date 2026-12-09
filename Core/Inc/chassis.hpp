@@ -8,11 +8,11 @@
 #ifndef INC_CHASSIS_HPP_
 #define INC_CHASSIS_HPP_
 
-#define NUM_WHEEL 6
+#define NUM_WHEEL 4
 #define NUM_PROX 4
 #define MOTOR_BYTE_SIZE 10
-#define MOTOR_RESP_SIZE (NUM_WHEEL * MOTOR_BYTE_SIZE)	// 60 bytes = 6 x 10
-#define receiveByteSize 20	//cmd byte size from host computer
+#define MOTOR_RESP_SIZE (NUM_WHEEL * MOTOR_BYTE_SIZE)	// 40 bytes = 4 x 10
+#define receiveByteSize 14	//cmd byte size from host computer (0x00 + ID/speed x4 + checksum)
 
 #include "usart.h"
 #include "tim.h"
@@ -34,6 +34,7 @@ class Chassis
 		uint8_t checksum(uint8_t *data, uint8_t len);
 		uint8_t m_checkCRC(uint8_t* bufferByte);
 		void setMotors();
+		void initMotors();
 		void run_sensors();
 		void run_imu();
 		void d80nk_read();

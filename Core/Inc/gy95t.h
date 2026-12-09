@@ -15,6 +15,10 @@
 #include <stdint.h>
 #include "i2c.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define iic_add  0xa4>>1
 
 typedef struct
@@ -39,5 +43,9 @@ void iic_read(uint8_t add, uint8_t *data, uint8_t len);
 void gy95_All(gy* gy95t);
 
 uint8_t gy95_Init(uint8_t *data);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* INC_GY95T_H_ */

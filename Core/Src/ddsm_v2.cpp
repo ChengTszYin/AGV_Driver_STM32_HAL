@@ -62,10 +62,23 @@ void DDSM115::send(uint8_t crc)
 	HAL_UART_Transmit(&huart2, commandBuffer, sizeof(commandBuffer),10);
 }
 
-void DDSM115::setID(uint8_t id)
+void DDSM115::setMode(ddsm115_mode_t _mode)
 {
-	uint8_t buf[] = {id, 0xA0, 0, 0, 0, 0, 0, 0, 0, mode};
-	HAL_UART_Transmit(&huart2, buf, sizeof(buf),10);
+	/* 0xA0 = switch control mode: 1 = current loop, 2 = velocity loop,
+	 * 3 = position loop.  Unlike the drive frames, the last byte of this one
+	 * carries the requested mode instead of a CRC8 - that is what the vendor
+	 * manual and the Waveshare/ROS drivers send.  A drive that does validate the
+	 * CRC simply ignores the frame and keeps its power-on mode, so this can
+	 * never put a wheel into a wrong state. */
+	mode = _mode;
+	for (int i = 0; i < 10; ++i)
+	{
+		commandBuffer[i] = 0;
+	}
+	commandBuffer[0] = id;
+	commandBuffer[1] = 0xA0;
+	commandBuffer[9] = (uint8_t)_mode;
+	HAL_UART_Transmit(&huart2, commandBuffer, sizeof(commandBuffer), 10);
 }
 
 uint8_t DDSM115::setVelocity(int16_t velocity, uint8_t acceleration)
