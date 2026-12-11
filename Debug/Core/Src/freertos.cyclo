@@ -1,21 +1,21 @@
 ../Core/Inc/CRC.h:13:16:uint8_t reverseBits(uint8_t)	2
 ../Core/Inc/CRC.h:25:16:uint8_t crc8(uint8_t*, size_t, uint8_t, uint8_t, uint8_t, uint8_t, uint8_t)	10
-../Core/Src/freertos.cpp:96:13:void Host_Rx_Parse()	6
-../Core/Src/freertos.cpp:126:13:void Motor_Rx_Parse()	8
-../Core/Src/freertos.cpp:164:13:void Motor_Rx_Watchdog()	4
-../Core/Src/freertos.cpp:179:13:void Motor_Rx_Report()	5
-../Core/Src/freertos.cpp:235:16:uint8_t mot_crc8(uint8_t*)	1
-../Core/Src/freertos.cpp:241:13:void Motor_Scan_Poll()	9
-../Core/Src/freertos.cpp:269:13:void Motor_Scan_Send_Stop(uint8_t)	1
-../Core/Src/freertos.cpp:276:13:void Motor_Bus_Scan()	7
-../Core/Src/freertos.cpp:351:6:void HAL_UART_RxCpltCallback(UART_HandleTypeDef*)	2
-../Core/Src/freertos.cpp:370:6:void HAL_UART_ErrorCallback(UART_HandleTypeDef*)	3
-../Core/Src/freertos.cpp:382:6:void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef*)	5
-../Core/Src/freertos.cpp:445:6:void MX_FREERTOS_Init()	1
-../Core/Src/freertos.cpp:491:6:void StartDefaultTask(void*)	1
-../Core/Src/freertos.cpp:504:6:void Serial_Task(void*)	2
-../Core/Src/freertos.cpp:526:6:void Feedback_Task(void*)	1
-../Core/Src/freertos.cpp:539:6:void Sensor_Task(void*)	1
-../Core/Src/freertos.cpp:551:6:void IMU_Task(void*)	1
-../Core/Src/freertos.cpp:554:1:void __static_initialization_and_destruction_0()	1
-../Core/Src/freertos.cpp:554:1:cpp)	1
+../Core/Src/freertos.cpp:111:13:void Host_Rx_Parse()	6
+../Core/Src/freertos.cpp:141:13:void Motor_Rx_Parse()	8
+../Core/Src/freertos.cpp:179:13:void Motor_Rx_Watchdog()	4
+../Core/Src/freertos.cpp:194:13:void Motor_Rx_Report()	5
+../Core/Src/freertos.cpp:250:16:uint8_t mot_crc8(uint8_t*)	1
+../Core/Src/freertos.cpp:256:13:void Motor_Scan_Poll()	9
+../Core/Src/freertos.cpp:284:13:void Motor_Scan_Send_Stop(uint8_t)	1
+../Core/Src/freertos.cpp:291:13:void Motor_Bus_Scan()	7
+../Core/Src/freertos.cpp:366:6:void HAL_UART_RxCpltCallback(UART_HandleTypeDef*)	2
+../Core/Src/freertos.cpp:385:6:void HAL_UART_ErrorCallback(UART_HandleTypeDef*)	3
+../Core/Src/freertos.cpp:397:6:void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef*)	5
+../Core/Src/freertos.cpp:460:6:void MX_FREERTOS_Init()	1
+../Core/Src/freertos.cpp:506:6:void StartDefaultTask(void*)	1
+../Core/Src/freertos.cpp:519:6:void Serial_Task(void*)	2
+../Core/Src/freertos.cpp:551:6:void Feedback_Task(void*)	1
+../Core/Src/freertos.cpp:564:6:void Sensor_Task(void*)	1
+../Core/Src/freertos.cpp:576:6:void IMU_Task(void*)	1
+../Core/Src/freertos.cpp:579:1:void __static_initialization_and_destruction_0()	1
+../Core/Src/freertos.cpp:579:1:cpp)	1

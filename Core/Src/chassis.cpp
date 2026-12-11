@@ -99,10 +99,19 @@ void Chassis::HostMessageParse(uint8_t *receiveBytes)
          * the bus), so the ID bytes sent by the host are informational only.
          * Overwriting m_id[] here used to let one bad frame - the host CRC is a
          * plain 8 bit sum - break m_checkCRC() feedback matching for ever. */
-        c_velocty[0] = (int16_t)(((uint16_t)data[2] << 8) | data[3]);
-        c_velocty[1] = (int16_t)(((uint16_t)data[5] << 8) | data[6]);
-        c_velocty[2] = (int16_t)(((uint16_t)data[8] << 8) | data[9]);
-        c_velocty[3] = (int16_t)(((uint16_t)data[11] << 8) | data[12]);
+        /* Written under a critical section: setMotors() snapshots the whole
+         * array in Serial_Task, and a half-written group (two wheels new, two
+         * old) is what made the wheels run out of step. */
+        int16_t spd0 = (int16_t)(((uint16_t)data[2] << 8) | data[3]);
+        int16_t spd1 = (int16_t)(((uint16_t)data[5] << 8) | data[6]);
+        int16_t spd2 = (int16_t)(((uint16_t)data[8] << 8) | data[9]);
+        int16_t spd3 = (int16_t)(((uint16_t)data[11] << 8) | data[12]);
+        taskENTER_CRITICAL();
+        c_velocty[0] = spd0;
+        c_velocty[1] = spd1;
+        c_velocty[2] = spd2;
+        c_velocty[3] = spd3;
+        taskEXIT_CRITICAL();
 
         /* Diagnostic trigger: the ID bytes are informational only for this
          * firmware, so 0xEE in all four of them arms the RS-485 bus discovery
@@ -115,7 +124,9 @@ void Chassis::HostMessageParse(uint8_t *receiveBytes)
     }
     else
     {
+        taskENTER_CRITICAL();
         memset(c_velocty, 0, sizeof(c_velocty));
+        taskEXIT_CRITICAL();
     }
 
 //    LOG("Cmd Vel: %d %d %d %d %d %d \n", c_velocty[0], c_velocty[1], c_velocty[2], c_velocty[3], c_velocty[4], c_velocty[5]);
@@ -173,19 +184,40 @@ void Chassis::MotorMessageSend()
 
 void Chassis::setMotors()
 {
-	/* Even 10 ms slot per motor: the DDSM115 answers right after its own
-	 * command frame, so every reply needs a full gap on the half-duplex bus.
-	 * (Previously 20/16/12/8/4/0 ms - the last motors' replies collided with
-	 * the next command frame and were lost.) */
-	uint32_t L_R_delay = pdMS_TO_TICKS(10);
+	/* ---- 1. one atomic snapshot per group --------------------------------
+	 * HostMessageParse() runs in Feedback_Task and writes c_velocty[] while this
+	 * loop walks it in Serial_Task.  Reading it wheel by wheel let a newer host
+	 * frame land between wheel 1 and wheel 3, so half the group ran the new
+	 * target and half kept the old one: on every speed change two wheels were a
+	 * whole command period behind the other two, which is exactly what "some
+	 * motors lag behind the others" looks like.  Latch all four first, then
+	 * command nothing but that generation. */
+	int16_t spd[NUM_WHEEL];
+	taskENTER_CRITICAL();
+	for (uint8_t i = 0; i < NUM_WHEEL; ++i)
+	{
+		spd[i] = c_velocty[i];
+	}
+	taskEXIT_CRITICAL();
+
+	/* ---- 2. one tight burst, reply window between frames -----------------
+	 * The old loop spent 10 ms per wheel, so the group was spread over 40 ms
+	 * and wheel 0 reacted 30 ms before wheel 3 - 15 mm at 0.5 m/s, on every
+	 * start, stop and direction change.  The bus only needs
+	 * MOTOR_REPLY_WINDOW_MS between frames, which puts the whole group on the
+	 * wire in ~8.6 ms.  No window after the last wheel: the caller's period
+	 * provides it (see SERIAL_GROUP_PERIOD_MS in freertos.cpp). */
 	for (uint8_t i = 0; i < NUM_WHEEL; ++i)
 	{
 		if (motor[i] == nullptr)
 		{
 			continue;
 		}
-		motor[i]->setVelocity(c_velocty[i], 0);
-		vTaskDelay(L_R_delay);
+		motor[i]->setVelocity(spd[i], 0);
+		if (i + 1 < NUM_WHEEL)
+		{
+			vTaskDelay(pdMS_TO_TICKS(MOTOR_REPLY_WINDOW_MS));
+		}
 	}
 };
 

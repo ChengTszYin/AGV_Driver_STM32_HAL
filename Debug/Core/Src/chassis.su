@@ -2,11 +2,11 @@
 ../Core/Src/chassis.cpp:38:6:void Chassis::initMotors()	24	static
 ../Core/Src/chassis.cpp:59:9:uint8_t Chassis::checksum(uint8_t*, uint8_t)	32	static
 ../Core/Src/chassis.cpp:69:9:uint8_t Chassis::m_checkCRC(uint8_t*)	32	static
-../Core/Src/chassis.cpp:84:6:void Chassis::HostMessageParse(uint8_t*)	40	static
-../Core/Src/chassis.cpp:124:6:void Chassis::MotorMessageSend()	64	static
-../Core/Src/chassis.cpp:174:6:void Chassis::setMotors()	24	static
-../Core/Src/chassis.cpp:193:6:void Chassis::writeBuffer(uint8_t, uint8_t*)	40	static
-../Core/Src/chassis.cpp:213:14:const short int* Chassis::get_C_Velocity() const	16	static
-../Core/Src/chassis.cpp:218:6:void Chassis::d80nk_read()	24	static
-../Core/Src/chassis.cpp:240:6:void Chassis::run_sensors()	24	static
-../Core/Src/chassis.cpp:249:6:void Chassis::run_imu()	24	static
+../Core/Src/chassis.cpp:84:6:void Chassis::HostMessageParse(uint8_t*)	48	static
+../Core/Src/chassis.cpp:135:6:void Chassis::MotorMessageSend()	64	static
+../Core/Src/chassis.cpp:185:6:void Chassis::setMotors()	32	static
+../Core/Src/chassis.cpp:225:6:void Chassis::writeBuffer(uint8_t, uint8_t*)	40	static
+../Core/Src/chassis.cpp:245:14:const short int* Chassis::get_C_Velocity() const	16	static
+../Core/Src/chassis.cpp:250:6:void Chassis::d80nk_read()	24	static
+../Core/Src/chassis.cpp:272:6:void Chassis::run_sensors()	24	static
+../Core/Src/chassis.cpp:281:6:void Chassis::run_imu()	24	static

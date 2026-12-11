@@ -38,6 +38,21 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
+/* ---- wheel command group ---------------------------------------------------
+ * The four DDSM115 drives sit on one half-duplex RS-485 pair, so their speed
+ * frames can only be sent one after the other: after each 10-byte frame
+ * (0.87 ms at 115200) the bus has to stay free long enough for that drive's
+ * 10-byte reply plus its turnaround.  MOTOR_REPLY_WINDOW_MS is that window.
+ *
+ * Group span = 3 x (window + 0.87 ms) = 8.6 ms with a 2 ms window, so the
+ * slowest wheel reacts ~6.6 ms after the fastest one instead of the 30 ms the
+ * old 10 ms-per-wheel loop needed.  The window after the *last* frame is the
+ * one that has to come from the caller's period, so
+ * SERIAL_GROUP_PERIOD_MS must stay >= group span + window (10 >= 8.6 + 2).
+ * Raise the window (MOTOR_REPLY_WINDOW_MS in chassis.hpp) if the [MOT] counters
+ * on USART3 show rejected frames. */
+#define SERIAL_GROUP_PERIOD_MS  10
+
 /* ---- host command ring: USART1 RX runs in DMA circular mode ----
  * The old normal-mode DMA could only be re-armed from the RxCplt callback, and
  * a single overrun left RxState=BUSY_RX so the re-arm was silently refused and
@@ -511,15 +526,25 @@ void Serial_Task(void *argument)
 	 * loop so they accept 0x64 speed frames */
 	vTaskDelay(pdMS_TO_TICKS(200));
 	r2.initMotors();
+	/* Fixed 100 Hz group cadence - the rate the host publishes cmd_vel at.
+	 * The old "setMotors(); vTaskDelay(5 ms)" loop actually took 45 ms per pass
+	 * (4 x 10 ms inside setMotors), so the chassis applied only every fourth
+	 * host frame and sampled c_velocty[] at an arbitrary phase.  vTaskDelayUntil
+	 * keeps the period exactly SERIAL_GROUP_PERIOD_MS long and absorbs the
+	 * jitter of the UART writes, so every host frame lands once and the four
+	 * wheels are commanded from the same generation. */
+	const TickType_t group_period = pdMS_TO_TICKS(SERIAL_GROUP_PERIOD_MS);
+	TickType_t group_start = xTaskGetTickCount();
 	while (1)
 	{
 		if (scanRequest)
 		{
 			scanRequest = 0;
 			Motor_Bus_Scan();	/* diagnostic, see above */
+			group_start = xTaskGetTickCount();	/* scan blocks for seconds */
 		}
 		r2.setMotors();
-		vTaskDelay(pdMS_TO_TICKS(5));
+		vTaskDelayUntil(&group_start, group_period);
 	}
 }
 

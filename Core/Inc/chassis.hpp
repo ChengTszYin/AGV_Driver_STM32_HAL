@@ -14,6 +14,11 @@
 #define MOTOR_RESP_SIZE (NUM_WHEEL * MOTOR_BYTE_SIZE)	// 40 bytes = 4 x 10
 #define receiveByteSize 14	//cmd byte size from host computer (0x00 + ID/speed x4 + checksum)
 
+/* Half-duplex RS-485: after each 10-byte speed frame (0.87 ms at 115200) the
+ * bus must stay free long enough for that drive's 10-byte reply plus its
+ * turnaround before the next frame goes out.  This is the gap left for it. */
+#define MOTOR_REPLY_WINDOW_MS 2
+
 #include "usart.h"
 #include "tim.h"
 #include "FreeRTOS.h"
